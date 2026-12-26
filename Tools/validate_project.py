@@ -78,7 +78,7 @@ if runtime.is_file():
     for token in (
         "RuntimeInitializeOnLoadMethod", "WheelCollider", "GetWorldPose",
         "SetPlayerControlled", "LegacyRuntime.ttf", "StandaloneInputModule",
-        "CAR_PREV", "CAR_NEXT"
+        "CAR_PREV", "CAR_NEXT", "DriveInput.Reverse", "SetBrake(brake>0.01f)"
     ):
         require(token in source, f"Runtime script is missing expected feature/token: {token}")
     require("CreateCar(i, new Vector3(i * 4f, 1f, -5f), i == 0)" in source,
@@ -91,6 +91,12 @@ if setup.is_file():
     for token in ("AndroidArchitecture.ARM64", "ScriptingImplementation.IL2CPP",
                   "AndroidBuildSystem.Gradle", "ValidateProject", "Assets/Scenes/Main.unity"):
         require(token in source, f"Android setup script is missing: {token}")
+
+
+for stale in ("Assembly-CSharp.csproj", "Assembly-CSharp-firstpass.csproj",
+              "Assembly-CSharp-Editor.csproj", "unitycar.sln"):
+    require(not (ROOT / stale).exists(), f"Stale generated Unity file should be removed: {stale}")
+require(not (ROOT / "obj").exists(), "Stale obj cache directory should be removed")
 
 cs_files = list((ROOT / "Assets").rglob("*.cs")) if (ROOT / "Assets").exists() else []
 require(bool(cs_files), "No C# scripts found under Assets")
