@@ -154,6 +154,10 @@ namespace Hafen.Runtime
             AddLamp(root.transform,new Vector3(.62f,.78f,2.105f),false);
             AddLamp(root.transform,new Vector3(-.62f,.78f,-2.105f),true);
             AddLamp(root.transform,new Vector3(.62f,.78f,-2.105f),true);
+            AddIndicator(root.transform,new Vector3(-.78f,.79f,2.13f),true);
+            AddIndicator(root.transform,new Vector3(.78f,.79f,2.13f),false);
+            AddIndicator(root.transform,new Vector3(-.78f,.79f,-2.13f),true);
+            AddIndicator(root.transform,new Vector3(.78f,.79f,-2.13f),false);
             var rb=root.AddComponent<Rigidbody>(); rb.mass=1450f; rb.drag=.025f; rb.angularDrag=.55f;
             rb.centerOfMass=new Vector3(0,-.32f,0);
             var controller=root.AddComponent<VehicleController>();
@@ -174,6 +178,23 @@ namespace Hafen.Runtime
             var toggle=parent.gameObject.GetComponent<VehicleLampRegistry>();
             if(toggle==null) toggle=parent.gameObject.AddComponent<VehicleLampRegistry>();
             toggle.Register(light,mat,rear);
+        }
+
+        private void AddIndicator(Transform parent,Vector3 local,bool left)
+        {
+            var go=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name=left?"Indicator_Left":"Indicator_Right";
+            go.transform.SetParent(parent,false);
+            go.transform.localPosition=local;
+            go.transform.localScale=new Vector3(.14f,.10f,.035f);
+            var mat=MakeMat(new Color(.38f,.12f,.005f),0f,.85f);
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor",Color.black);
+            var renderer=go.GetComponent<Renderer>();
+            renderer.sharedMaterial=mat;
+            Object.Destroy(go.GetComponent<Collider>());
+            var registry=parent.GetComponent<VehicleLampRegistry>();
+            if(registry!=null)registry.RegisterIndicator(renderer,left);
         }
 
         private void CreateCamera()
@@ -199,6 +220,9 @@ namespace Hafen.Runtime
             MakeControl("REV",new Vector2(1,0),new Vector2(-75,170),new Vector2(100,58),DriveInput.Reverse);
             MakeControl("GAS",new Vector2(1,0),new Vector2(-75,90),new Vector2(100,72),DriveInput.Gas);
             MakeButton("LIGHTS",new Vector2(1,1),new Vector2(-90,-65),new Vector2(130,48),ToggleLights);
+            MakeButton("LEFT_SIGNAL",new Vector2(0,1),new Vector2(90,-65),new Vector2(130,48),()=>{if(Player!=null)Player.ToggleIndicatorLeft();});
+            MakeButton("RIGHT_SIGNAL",new Vector2(0,1),new Vector2(90,-120),new Vector2(130,48),()=>{if(Player!=null)Player.ToggleIndicatorRight();});
+            MakeButton("HAZARD",new Vector2(0,1),new Vector2(90,-175),new Vector2(130,48),()=>{if(Player!=null)Player.ToggleHazards();});
             MakeButton("GARAGE",new Vector2(1,1),new Vector2(-90,-120),new Vector2(130,48),ToggleGarage);
             MakeButton("CAR_PREV",new Vector2(.5f,0),new Vector2(-95,38),new Vector2(170,48),()=>{if(garageOpen)SelectCar(-1);});
             MakeButton("CAR_NEXT",new Vector2(.5f,0),new Vector2(95,38),new Vector2(170,48),()=>{if(garageOpen)SelectCar(1);});
@@ -285,12 +309,36 @@ namespace Hafen.Runtime
     {
         private readonly List<Light> frontLights=new List<Light>();
         private readonly List<Light> rearLights=new List<Light>();
+        private readonly List<Renderer> leftIndicators=new List<Renderer>();
+        private readonly List<Renderer> rightIndicators=new List<Renderer>();
         private bool headlightsOn;
 
         public void Register(Light light,Material material,bool rear)
         {
             if(rear) rearLights.Add(light);
             else frontLights.Add(light);
+        }
+
+        public void RegisterIndicator(Renderer renderer,bool left)
+        {
+            if(left)leftIndicators.Add(renderer);
+            else rightIndicators.Add(renderer);
+        }
+
+        public void SetIndicators(bool left,bool right)
+        {
+            SetIndicatorGroup(leftIndicators,left);
+            SetIndicatorGroup(rightIndicators,right);
+        }
+
+        private void SetIndicatorGroup(List<Renderer> group,bool on)
+        {
+            for(int i=0;i<group.Count;i++)
+            {
+                if(group[i]==null)continue;
+                Material material=group[i].material;
+                material.SetColor("_EmissionColor",on?new Color(2.4f,1.05f,.04f):Color.black);
+            }
         }
 
         public void SetOn(bool on)
@@ -321,12 +369,22 @@ namespace Hafen.Runtime
         private Transform[] wheelMeshes;
         private Rigidbody body;
         private bool player,driveEnabled=true,lightsOn;
+        private bool leftIndicator,rightIndicator,hazards;
         private float steering;
         private VehicleLampRegistry lamps;
         public float SpeedKmh=>body==null?0:body.velocity.magnitude*3.6f;
         public string GearLabel=>DriveState.Held.Contains(DriveInput.Reverse)?"R":SpeedKmh<1?"N":SpeedKmh<8?"1":"D";
         public void Setup(WheelCollider[] w,Transform[] meshes,bool isPlayer){wheels=w;wheelMeshes=meshes;player=isPlayer;body=GetComponent<Rigidbody>();lamps=GetComponent<VehicleLampRegistry>();}
         public void SetPlayerControlled(bool value){player=value;}
+        public void ToggleIndicatorLeft(){leftIndicator=!leftIndicator;rightIndicator=false;hazards=false;}
+        public void ToggleIndicatorRight(){rightIndicator=!rightIndicator;leftIndicator=false;hazards=false;}
+        public void ToggleHazards(){hazards=!hazards;leftIndicator=false;rightIndicator=false;}
+        private void Update()
+        {
+            if(!player||lamps==null)return;
+            bool blink=Mathf.Repeat(Time.time,.8f)<.4f;
+            lamps.SetIndicators(blink&&(leftIndicator||hazards),blink&&(rightIndicator||hazards));
+        }
         private void LateUpdate()
         {
             if(wheels==null||wheelMeshes==null)return;
