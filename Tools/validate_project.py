@@ -78,13 +78,17 @@ if runtime.is_file():
     for token in (
         "RuntimeInitializeOnLoadMethod", "WheelCollider", "GetWorldPose",
         "SetPlayerControlled", "LegacyRuntime.ttf", "StandaloneInputModule",
-        "CAR_PREV", "CAR_NEXT", "DriveInput.Reverse", "lamps.SetBrake(brake>0.01f || (reverseRequested && !reversing))", "ToggleIndicatorLeft", "ToggleIndicatorRight", "ToggleHazards", "RegisterIndicator", "ToggleTransmissionMode", "ShiftGear", "GearRatios", "GEAR_UP", "GEAR_DOWN", "CreateTraffic", "TrafficVehicleAI", "Physics.RaycastAll", "CruiseSpeed"
+        "DriveInput.Reverse", "lamps.SetBrake(brake>0.01f || (reverseRequested && !reversing))", "ToggleIndicatorLeft", "ToggleIndicatorRight", "ToggleHazards", "RegisterIndicator", "ToggleTransmissionMode", "ShiftGear", "GearRatios", "GEAR_UP", "GEAR_DOWN", "CreateTraffic", "TrafficVehicleAI", "Physics.RaycastAll", "CruiseSpeed"
     ):
         require(token in source, f"Runtime script is missing expected feature/token: {token}")
     require("CreateCar(i, new Vector3(i * 4f, 1f, -5f), i == 0)" in source,
             "The first vehicle must be configured as the player vehicle")
+    require('private readonly string[] carNames = { "BMW M3 E46" };' in source,
+            "The active vehicle roster must contain only the BMW M3 E46")
+    require('MakeButton("CAR_PREV"' not in source and 'MakeButton("CAR_NEXT"' not in source,
+            "Car selection controls must remain disabled in the one-car phase")
     require("if (i != 0) car.gameObject.SetActive(false);" in source,
-            "Non-player garage cars should start inactive")
+            "Non-player traffic cars should start inactive")
 
 if setup.is_file():
     source = setup.read_text(encoding="utf-8")
