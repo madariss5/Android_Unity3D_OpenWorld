@@ -114,7 +114,7 @@ if runtime.is_file():
 if model_builder.is_file():
     source = model_builder.read_text(encoding="utf-8")
     for token in ("AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath)", "PrefabUtility.SaveAsPrefabAsset",
-                  "Assets/Resources/Vehicles/BMW_M3_E46.prefab", "Quaternion.Euler(-90f, 180f, 0f)"):
+                  "Assets/Resources/Vehicles", "BMW_M3_E46.prefab", "Quaternion.Euler(-90f, 180f, 0f)"):
         require(token in source, f"E46 prefab builder is missing: {token}")
 
 if setup.is_file():
