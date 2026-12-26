@@ -78,7 +78,7 @@ if runtime.is_file():
     for token in (
         "RuntimeInitializeOnLoadMethod", "WheelCollider", "GetWorldPose",
         "SetPlayerControlled", "LegacyRuntime.ttf", "StandaloneInputModule",
-        "CAR_PREV", "CAR_NEXT", "DriveInput.Reverse", "SetBrake(brake>0.01f)", "ToggleIndicatorLeft", "ToggleIndicatorRight", "ToggleHazards", "RegisterIndicator"
+        "CAR_PREV", "CAR_NEXT", "DriveInput.Reverse", "SetBrake(brake>0.01f)", "ToggleIndicatorLeft", "ToggleIndicatorRight", "ToggleHazards", "RegisterIndicator", "ToggleTransmissionMode", "ShiftGear", "GearRatios", "GEAR_UP", "GEAR_DOWN"
     ):
         require(token in source, f"Runtime script is missing expected feature/token: {token}")
     require("CreateCar(i, new Vector3(i * 4f, 1f, -5f), i == 0)" in source,

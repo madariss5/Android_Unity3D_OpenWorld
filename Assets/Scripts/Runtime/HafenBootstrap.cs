@@ -223,6 +223,9 @@ namespace Hafen.Runtime
             MakeButton("LEFT_SIGNAL",new Vector2(0,1),new Vector2(90,-65),new Vector2(130,48),()=>{if(Player!=null)Player.ToggleIndicatorLeft();});
             MakeButton("RIGHT_SIGNAL",new Vector2(0,1),new Vector2(90,-120),new Vector2(130,48),()=>{if(Player!=null)Player.ToggleIndicatorRight();});
             MakeButton("HAZARD",new Vector2(0,1),new Vector2(90,-175),new Vector2(130,48),()=>{if(Player!=null)Player.ToggleHazards();});
+            MakeButton("MODE",new Vector2(.5f,1),new Vector2(0,-65),new Vector2(145,48),()=>{if(Player!=null)Player.ToggleTransmissionMode();});
+            MakeButton("GEAR_DOWN",new Vector2(.5f,1),new Vector2(-82,-120),new Vector2(125,48),()=>{if(Player!=null)Player.ShiftGear(-1);});
+            MakeButton("GEAR_UP",new Vector2(.5f,1),new Vector2(82,-120),new Vector2(125,48),()=>{if(Player!=null)Player.ShiftGear(1);});
             MakeButton("GARAGE",new Vector2(1,1),new Vector2(-90,-120),new Vector2(130,48),ToggleGarage);
             MakeButton("CAR_PREV",new Vector2(.5f,0),new Vector2(-95,38),new Vector2(170,48),()=>{if(garageOpen)SelectCar(-1);});
             MakeButton("CAR_NEXT",new Vector2(.5f,0),new Vector2(95,38),new Vector2(170,48),()=>{if(garageOpen)SelectCar(1);});
@@ -269,6 +272,9 @@ namespace Hafen.Runtime
             if(Player==null)return;
             if(Input.GetKeyDown(KeyCode.G))ToggleGarage();
             if(Input.GetKeyDown(KeyCode.L))ToggleLights();
+            if(Input.GetKeyDown(KeyCode.M) && Player!=null)Player.ToggleTransmissionMode();
+            if(Input.GetKeyDown(KeyCode.E) && Player!=null)Player.ShiftGear(1);
+            if(Input.GetKeyDown(KeyCode.Q) && Player!=null)Player.ShiftGear(-1);
             if(garageOpen && Input.GetKeyDown(KeyCode.RightArrow))SelectCar(1);
             if(garageOpen && Input.GetKeyDown(KeyCode.LeftArrow))SelectCar(-1);
             float speed=Player.SpeedKmh;
@@ -372,8 +378,39 @@ namespace Hafen.Runtime
         private bool leftIndicator,rightIndicator,hazards;
         private float steering;
         private VehicleLampRegistry lamps;
+        private bool manualTransmission;
+        private int manualGear = 1;
+        private float shiftCooldown;
+        private static readonly float[] GearRatios = { 0f, 3.10f, 2.12f, 1.55f, 1.18f, .92f };
         public float SpeedKmh=>body==null?0:body.velocity.magnitude*3.6f;
-        public string GearLabel=>DriveState.Held.Contains(DriveInput.Reverse)?"R":SpeedKmh<1?"N":SpeedKmh<8?"1":"D";
+        public string GearLabel
+        {
+            get
+            {
+                if (DriveState.Held.Contains(DriveInput.Reverse)) return "R";
+                if (SpeedKmh < .8f && !manualTransmission) return "N";
+                return manualTransmission ? "M" + manualGear : "D" + GetAutomaticGear();
+            }
+        }
+        private int GetAutomaticGear()
+        {
+            if (SpeedKmh < 32f) return 1;
+            if (SpeedKmh < 66f) return 2;
+            if (SpeedKmh < 105f) return 3;
+            if (SpeedKmh < 150f) return 4;
+            return 5;
+        }
+        public void ToggleTransmissionMode()
+        {
+            manualTransmission = !manualTransmission;
+            manualGear = Mathf.Clamp(GetAutomaticGear(), 1, 5);
+        }
+        public void ShiftGear(int direction)
+        {
+            if (!manualTransmission || SpeedKmh > 12f || shiftCooldown > 0f) return;
+            manualGear = Mathf.Clamp(manualGear + direction, 1, 5);
+            shiftCooldown = .25f;
+        }
         public void Setup(WheelCollider[] w,Transform[] meshes,bool isPlayer){wheels=w;wheelMeshes=meshes;player=isPlayer;body=GetComponent<Rigidbody>();lamps=GetComponent<VehicleLampRegistry>();}
         public void SetPlayerControlled(bool value){player=value;}
         public void ToggleIndicatorLeft(){leftIndicator=!leftIndicator;rightIndicator=false;hazards=false;}
@@ -401,30 +438,42 @@ namespace Hafen.Runtime
         private void FixedUpdate()
         {
             if(!player||body==null)return;
-            float steer=0,throttle=0,brake=0;
+            if(shiftCooldown>0f)shiftCooldown-=Time.fixedDeltaTime;
+            float steer=0f,throttle=0f,brake=0f;
+            bool reverseRequested=false;
             if(driveEnabled)
             {
-                steer=(DriveState.Held.Contains(DriveInput.Left)?-1:0)+(DriveState.Held.Contains(DriveInput.Right)?1:0);
-                throttle=DriveState.Held.Contains(DriveInput.Gas)?1:0;
-                brake=DriveState.Held.Contains(DriveInput.Brake)?1:0;
-                if(DriveState.Held.Contains(DriveInput.Reverse)) throttle=1;
-                if(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow))throttle=1;
-                if(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow))brake=1;
-                if(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow))steer=-1;
-                if(Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow))steer=1;
+                steer=(DriveState.Held.Contains(DriveInput.Left)?-1f:0f)+(DriveState.Held.Contains(DriveInput.Right)?1f:0f);
+                throttle=DriveState.Held.Contains(DriveInput.Gas)?1f:0f;
+                brake=DriveState.Held.Contains(DriveInput.Brake)?1f:0f;
+                reverseRequested=DriveState.Held.Contains(DriveInput.Reverse);
+                if(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow))throttle=1f;
+                if(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow))brake=1f;
+                if(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow))steer=-1f;
+                if(Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow))steer=1f;
             }
-            if(lamps!=null) lamps.SetBrake(brake>0.01f);
+            float forwardSpeed=Vector3.Dot(body.velocity,transform.forward)*3.6f;
+            bool reversing=reverseRequested && Mathf.Abs(forwardSpeed)<3.5f;
+            if(reverseRequested && forwardSpeed>3.5f) brake=Mathf.Max(brake,.85f);
+            if(reversing) throttle=1f;
+            if(lamps!=null) lamps.SetBrake(brake>0.01f || (reverseRequested && !reversing));
             steering=Mathf.Lerp(steering,steer,Time.fixedDeltaTime*5f);
+            float speedFactor=Mathf.Clamp01(1f-Mathf.Abs(forwardSpeed)/230f);
+            float maxSteer=Mathf.Lerp(30f,9f,1f-speedFactor);
+            int selectedGear=manualTransmission?manualGear:GetAutomaticGear();
+            float gearRatio=GearRatios[Mathf.Clamp(selectedGear,1,5)];
+            float speedTorqueFade=Mathf.Clamp01((220f-Mathf.Abs(forwardSpeed))/35f);
+            float driveTorque=reversing?-300f:throttle*170f*gearRatio*speedTorqueFade;
             for(int i=0;i<wheels.Length;i++)
             {
-                wheels[i].steerAngle=i<2?steering*30f:0;
-                wheels[i].motorTorque=i>=2?throttle*(DriveState.Held.Contains(DriveInput.Reverse)?-300f:480f):0;
-                wheels[i].brakeTorque=brake*2600f+(driveEnabled?0:1800f);
+                wheels[i].steerAngle=i<2?steering*maxSteer:0f;
+                wheels[i].motorTorque=i>=2?driveTorque:0f;
+                wheels[i].brakeTorque=brake*3000f+(driveEnabled?0f:1800f);
             }
             if(body.velocity.magnitude>1f)
             {
                 Vector3 local=transform.InverseTransformDirection(body.velocity);
-                body.AddForce(transform.right*(-local.x*2.8f),ForceMode.Acceleration);
+                body.AddForce(transform.right*(-local.x*Mathf.Lerp(2.8f,5f,Mathf.Clamp01(body.velocity.magnitude/25f))),ForceMode.Acceleration);
             }
         }
     }
