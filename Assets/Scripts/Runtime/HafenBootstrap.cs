@@ -130,8 +130,8 @@ namespace Hafen.Runtime
             {
                 var visual = Instantiate(modelPrefab, root.transform, false);
                 visual.name = "BMW_E46_Visual";
-                visual.transform.localPosition = new Vector3(0f, -.02f, 0f);
-                visual.transform.localRotation = Quaternion.Euler(-90f, 180f, 0f);
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localRotation = Quaternion.identity;
                 visual.transform.localScale = Vector3.one;
                 realModel = true;
             }

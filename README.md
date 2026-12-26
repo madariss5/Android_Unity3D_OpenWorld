@@ -1,44 +1,47 @@
-# Hafenkurve — Unity Android driving foundation
+# Hafenkurve — Unity Android E46 test build
 
 This branch is a clean Unity 6 rebuild. The previous repository did not contain its original `Assets/` source tree, so this project creates a new, inspectable foundation instead of claiming to restore missing files.
 
-## Editor
+## Editor and target
 - Unity 6.0.35f1
 - Built-in Render Pipeline
 - Android target, ARM64
+- Unity glTFast 6.21.0 for GLB import
 
-Open the repository folder in Unity Hub. On first editor load, the editor setup script creates `Assets/Scenes/Main.unity` and registers it in Build Settings. The runtime bootstrap generates a driving test environment when the scene starts.
+Open the repository folder in Unity Hub and wait for Package Manager to resolve dependencies. The editor setup creates `Assets/Scenes/Main.unity` and registers it in Build Settings. The E46 prefab builder imports the committed GLB into a Resources prefab when Unity finishes importing it.
 
 ## First playable prototype
-- Runtime-generated road grid and placeholder city blocks
-- One-car setup reserved for the BMW M3 E46; no other selectable models
-- Rigidbody + four WheelCollider base with suspension and friction setup
-- Wheel meshes synchronized to WheelCollider poses
+- One player vehicle: BMW M3 E46; no other selectable player cars
+- Real E46 GLB visual model, with a temporary collider/wheel-physics rig
+- Rigidbody + four WheelColliders, suspension and friction setup
 - Smooth chase camera
 - Touch controls for steering, throttle, brake and reverse
 - Automatic five-step transmission and manual five-gear shifting
 - Speed-sensitive steering and reverse engagement interlock
-- Nine AI traffic vehicles following a four-way urban loop
+- Nine AI traffic vehicles using the same E46 model
 - Basic traffic obstacle detection, speed control and corner slowdown
 - Keyboard controls for editor testing
-- Headlamp and rear lamp toggle prototype
-- Garage car selection buttons
-- Android-scaled overlay UI
+- Headlamp toggle, rear brake lights, left/right indicators and hazards
+- Garage overlay showing the single supported E46
 
-## Vehicle model assets
-The BMW M3 E46 GLB is committed at `Assets/Models/bmw_m3_e46.glb`. The garage and vehicle roster are restricted to one E46 slot. The runtime still needs the GLB importer and prefab integration to replace the procedural placeholder body with the real model. See `Assets/Models/README.md` for the import checklist.
+## Vehicle model
+The source GLB is committed at `Assets/Models/bmw_m3_e46.glb`. Unity glTFast imports it and `HafenE46PrefabBuilder` creates `Assets/Resources/Vehicles/BMW_M3_E46.prefab`. The prefab is then loaded by the runtime vehicle factory. The GLB geometry is preserved; wheel colliders and a simple chassis collider are added separately.
 
-Before publishing or redistributing the supplied models, verify their original licenses. A successful GLB structure check is not a Unity import or device test.
+The source model's node names are generic, so exact wheel mesh animation and mapping of the source headlamp/tail-lamp lens meshes still require visual verification in Unity. Current headlight/stoplight illumination and amber indicator elements are placed at the vehicle corners as a functional first-test rig; this is not yet a final per-mesh light setup.
 
-## Setup and validation
+## Setup and first Android test
 1. Install Unity 6.0.35f1 with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
-2. Open the project in Unity and wait for package import/compilation.
-3. Run **Hafenkurve → 1 - Create or Repair Main Scene**.
-4. Run **Hafenkurve → 2 - Configure Android ARM64**.
-5. Run **Hafenkurve → 3 - Validate Project** and inspect the Console.
-6. In Build Profiles, verify Android is active, then build to an ARM64 device.
+2. Open the project in Unity and wait for package import and C# compilation to finish.
+3. Confirm `Assets/Resources/Vehicles/BMW_M3_E46.prefab` appears in the Project window. If not, run **Hafenkurve → 4 - Build BMW M3 E46 Prefab** and inspect the Console.
+4. Run **Hafenkurve → 1 - Create or Repair Main Scene**.
+5. Run **Hafenkurve → 2 - Configure Android ARM64**.
+6. Run **Hafenkurve → 3 - Validate Project** and fix any Console errors.
+7. Enter Play Mode first. Check steering, acceleration, brake/reverse, camera, lights, indicators, garage overlay and AI traffic.
+8. Build and install on an Android ARM64 device. Verify touch controls and performance there.
 
-The validation menu checks project files, UGUI dependency, enabled Main scene and key Android settings. It is not a substitute for a successful Unity compile or a device test.
+The repository validation workflow checks source structure and configuration only. It does not run the Unity Editor, compile C# against Unity assemblies, or produce an Android APK. A successful first device test must be confirmed separately.
 
-## Known scope and limitations
-This is a technical prototype, not a finished PMM2-scale game. Cars and the city are procedural placeholders. Detailed vehicle meshes, real road networks, traffic AI, save progression, networking, tuning UI, realistic light optics, sound and device profiling remain to be implemented and tested. No Unity Editor or Android device build has yet been run in this environment.
+## Scope and limitations
+This is a technical prototype, not a finished PMM2-scale game. It does not yet include realistic traffic rules, detailed road infrastructure, save progression, networking, tuning UI, sound, or production-quality lighting. No Unity Editor compile or Android device build has yet been run in this environment.
+
+Verify the source model license before public redistribution.
