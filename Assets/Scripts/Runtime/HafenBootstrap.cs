@@ -399,7 +399,31 @@ namespace Hafen.Runtime
         private readonly List<Light> rearLights=new List<Light>();
         private readonly List<Renderer> leftIndicators=new List<Renderer>();
         private readonly List<Renderer> rightIndicators=new List<Renderer>();
+        private readonly List<Material> realHeadlampMaterials=new List<Material>();
+        private readonly List<Material> realTaillampMaterials=new List<Material>();
         private bool headlightsOn;
+
+        private void Awake()
+        {
+            // The supplied E46 GLB has dedicated headlight_led and taillight materials.
+            // Only those lamp materials are emissive-controlled; glass and body materials stay untouched.
+            var renderers=GetComponentsInChildren<Renderer>(true);
+            for(int r=0;r<renderers.Length;r++)
+            {
+                var materials=renderers[r].materials;
+                for(int m=0;m<materials.Length;m++)
+                {
+                    if(materials[m]==null)continue;
+                    string materialName=materials[m].name.ToLowerInvariant();
+                    if(materialName.Contains("headlight_led"))
+                        realHeadlampMaterials.Add(materials[m]);
+                    else if(materialName.Contains("taillight") && !materialName.Contains("glass"))
+                        realTaillampMaterials.Add(materials[m]);
+                }
+            }
+            SetMaterialEmission(realHeadlampMaterials,Color.black);
+            SetMaterialEmission(realTaillampMaterials,Color.black);
+        }
 
         public void Register(Light light,Material material,bool rear)
         {
@@ -429,6 +453,24 @@ namespace Hafen.Runtime
             }
         }
 
+        private void SetMaterialEmission(List<Material> materials,Color color)
+        {
+            for(int i=0;i<materials.Count;i++)
+            {
+                Material material=materials[i];
+                if(material==null)continue;
+                if(material.HasProperty("_EmissionColor"))
+                {
+                    material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor",color);
+                }
+                else if(material.HasProperty("_EmissiveColor"))
+                {
+                    material.SetColor("_EmissiveColor",color);
+                }
+            }
+        }
+
         public void SetOn(bool on)
         {
             headlightsOn=on;
@@ -437,17 +479,21 @@ namespace Hafen.Runtime
                 frontLights[i].enabled=on;
                 frontLights[i].intensity=on?2.2f:0f;
             }
+            SetMaterialEmission(realHeadlampMaterials,on?new Color(2.2f,2.2f,1.9f):Color.black);
             SetBrake(false);
         }
 
         public void SetBrake(bool braking)
         {
+            bool active=braking||headlightsOn;
             for(int i=0;i<rearLights.Count;i++)
             {
-                bool active=braking||headlightsOn;
                 rearLights[i].enabled=active;
                 rearLights[i].intensity=braking?2.4f:(headlightsOn?.45f:0f);
             }
+            Color rearEmission=braking?new Color(2.2f,.025f,.012f):
+                (headlightsOn?new Color(.35f,.008f,.004f):Color.black);
+            SetMaterialEmission(realTaillampMaterials,rearEmission);
         }
     }
 

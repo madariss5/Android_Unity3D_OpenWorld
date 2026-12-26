@@ -99,7 +99,7 @@ if runtime.is_file():
     for token in (
         "RuntimeInitializeOnLoadMethod", "WheelCollider", "GetWorldPose",
         "SetPlayerControlled", "LegacyRuntime.ttf", "StandaloneInputModule",
-        "DriveInput.Reverse", "lamps.SetBrake(brake>0.01f || (reverseRequested && !reversing))", "ToggleIndicatorLeft", "ToggleIndicatorRight", "ToggleHazards", "RegisterIndicator", "ToggleTransmissionMode", "ShiftGear", "GearRatios", "GEAR_UP", "GEAR_DOWN", "CreateTraffic", "TrafficVehicleAI", "Physics.RaycastAll", "CruiseSpeed", 'Resources.Load<GameObject>("Vehicles/BMW_M3_E46")', "BMW_E46_Visual"
+        "DriveInput.Reverse", "lamps.SetBrake(brake>0.01f || (reverseRequested && !reversing))", "ToggleIndicatorLeft", "ToggleIndicatorRight", "ToggleHazards", "RegisterIndicator", "ToggleTransmissionMode", "ShiftGear", "GearRatios", "GEAR_UP", "GEAR_DOWN", "CreateTraffic", "TrafficVehicleAI", "Physics.RaycastAll", "CruiseSpeed", 'Resources.Load<GameObject>("Vehicles/BMW_M3_E46")', "BMW_E46_Visual", "headlight_led", "taillight"
     ):
         require(token in source, f"Runtime script is missing expected feature/token: {token}")
     require("CreateCar(i, new Vector3(i * 4f, .02f, -5f), i == 0)" in source,
