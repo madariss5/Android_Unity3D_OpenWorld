@@ -25,6 +25,11 @@ Open the repository folder in Unity Hub. On first editor load, the editor setup 
 - Garage car selection buttons
 - Android-scaled overlay UI
 
+## Vehicle model assets
+Two optimized GLB vehicle models (BMW M3 E46 and E30) were prepared separately for Android and structurally validated. They are **not yet committed or connected to the runtime garage** because the available GitHub connection can create text files but cannot upload these binary model files. The import staging folder is `Assets/Models/`; its README documents the required glTFast import, scale/orientation checks, wheel setup and prefab integration. The optimized ZIP is attached in the ChatGPT conversation.
+
+Before publishing or redistributing the supplied models, verify their original licenses. A successful GLB structure check is not a Unity import or device test.
+
 ## Setup and validation
 1. Install Unity 6.0.35f1 with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
 2. Open the project in Unity and wait for package import/compilation.
