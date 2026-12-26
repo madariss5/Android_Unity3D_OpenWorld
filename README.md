@@ -15,7 +15,9 @@ Open the repository folder in Unity Hub. On first editor load, the editor setup 
 - Rigidbody + four WheelCollider base with suspension and friction setup
 - Wheel meshes synchronized to WheelCollider poses
 - Smooth chase camera
-- Touch controls for steering, throttle and brake
+- Touch controls for steering, throttle, brake and reverse
+- Automatic five-step transmission and manual five-gear shifting
+- Speed-sensitive steering and reverse engagement interlock
 - Keyboard controls for editor testing
 - Headlamp and rear lamp toggle prototype
 - Garage car selection buttons

@@ -407,7 +407,7 @@ namespace Hafen.Runtime
         }
         public void ShiftGear(int direction)
         {
-            if (!manualTransmission || SpeedKmh > 12f || shiftCooldown > 0f) return;
+            if (!manualTransmission || shiftCooldown > 0f) return;
             manualGear = Mathf.Clamp(manualGear + direction, 1, 5);
             shiftCooldown = .25f;
         }
