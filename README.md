@@ -1,35 +1,31 @@
-# Hafenkurve — Unity Android driving foundation
+# Hafenkurve — Unity Android foundation
 
-This branch is a clean Unity 6 rebuild. The previous repository did not contain its original `Assets/` source tree, so this project creates a new, inspectable foundation instead of claiming to restore missing files.
+This repository is being rebuilt as a clean Unity project. The old repository contained project settings and an APK, but not the original `Assets/` source tree. This branch therefore starts a new, inspectable project rather than pretending to restore missing source.
 
 ## Editor
-- Unity 6.0.35f1
+- Unity 6.0 (6000.0.35f1)
 - Built-in Render Pipeline
-- Android target, ARM64
+- Android target (configure Android Build Support, SDK, NDK and OpenJDK in Unity Hub)
 
-Open the repository folder in Unity Hub. On first editor load, the editor setup script creates `Assets/Scenes/Main.unity` and registers it in Build Settings. The runtime bootstrap generates a driving test environment when the scene starts.
+Open this repository folder in Unity Hub. On first editor load, the editor setup script creates `Assets/Scenes/Main.unity` and registers it in Build Settings. The runtime bootstrap then generates a basic driving test environment automatically.
 
-## First playable prototype
-- Runtime-generated road grid and placeholder city blocks
-- Three placeholder vehicle configurations; one active player car at a time
-- Rigidbody + four WheelCollider base with suspension and friction setup
-- Wheel meshes synchronized to WheelCollider poses
-- Smooth chase camera
+## Current foundation
+- Runtime-generated test city and road grid
+- Three placeholder vehicle configurations
+- Rigidbody + four WheelCollider vehicle base
+- Chase camera
 - Touch controls for steering, throttle and brake
 - Keyboard controls for editor testing
-- Headlamp and rear lamp toggle prototype
-- Garage car selection buttons
-- Android-scaled overlay UI
+- Headlamp/tail-lamp toggle prototype
+- Basic garage vehicle selection scaffold
+- Android-oriented 60 FPS target and UI scaling
 
-## Setup and validation
+## Android build
 1. Install Unity 6.0.35f1 with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
-2. Open the project in Unity and wait for package import/compilation.
-3. Run **Hafenkurve → 1 - Create or Repair Main Scene**.
-4. Run **Hafenkurve → 2 - Configure Android ARM64**.
-5. Run **Hafenkurve → 3 - Validate Project** and inspect the Console.
-6. In Build Profiles, verify Android is active, then build to an ARM64 device.
+2. Open **File → Build Profiles**, select Android and switch platform.
+3. Set Package Name under **Project Settings → Player → Android**.
+4. Use ARM64, IL2CPP, and an appropriate minimum API level for the target devices.
+5. Build the generated Main scene.
 
-The validation menu checks project files, UGUI dependency, enabled Main scene and key Android settings. It is not a substitute for a successful Unity compile or a device test.
-
-## Known scope and limitations
-This is a technical prototype, not a finished PMM2-scale game. Cars and the city are procedural placeholders. Detailed vehicle meshes, real road networks, traffic AI, save progression, networking, tuning UI, realistic light optics, sound and device profiling remain to be implemented and tested. No Unity Editor or Android device build has yet been run in this environment.
+## Important scope
+This is a technical starting point, not a finished PMM2-scale game. The cars and city are procedural placeholders. Production vehicle meshes, licensed audio, detailed world art, traffic AI, save progression, networking, tuning UI and full lighting validation still need dedicated implementation and device testing.

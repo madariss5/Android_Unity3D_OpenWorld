@@ -26,7 +26,7 @@ namespace Hafen.Runtime
         private Text hud;
         private Text garageLabel;
         private Canvas canvas;
-        private Material roadMat, groundMat, buildingMat, glassMat, tireMat;
+        private Material roadMat, groundMat, paintMat, glassMat, tireMat, lampMat;
 
         private readonly string[] carNames = { "Sport Sedan", "Street Coupe", "Executive Wagon" };
         private readonly Color[] carColors = { new Color(.08f,.28f,.72f), new Color(.72f,.08f,.055f), new Color(.72f,.72f,.68f) };
@@ -40,12 +40,7 @@ namespace Hafen.Runtime
             CreateMaterials();
             CreateEnvironment();
             CreateLighting();
-            for (int i = 0; i < carNames.Length; i++)
-            {
-                var car = CreateCar(i, new Vector3(i * 4f, 1f, -5f), i == 0);
-                cars.Add(car);
-                if (i != 0) car.gameObject.SetActive(false);
-            }
+            for (int i = 0; i < carNames.Length; i++) cars.Add(CreateCar(i, new Vector3(i * 4f, 1f, -5f), false));
             Player = cars[0];
             Player.transform.position = new Vector3(0, 1f, 0);
             Player.gameObject.name = "PLAYER_VEHICLE";
@@ -68,10 +63,15 @@ namespace Hafen.Runtime
         {
             roadMat = MakeMat(new Color(.105f,.115f,.13f), .05f, .35f);
             groundMat = MakeMat(new Color(.19f,.27f,.19f), 0f, .2f);
-            buildingMat = MakeMat(new Color(.25f,.28f,.31f),.1f,.3f);
+            paintMat = MakeMat(carColors[0], .72f, .78f);
             glassMat = MakeMat(new Color(.045f,.075f,.095f,.82f), .15f, .88f);
             tireMat = MakeMat(new Color(.025f,.028f,.03f), 0f, .25f);
-            
+            lampMat = MakeMat(new Color(1f,.88f,.62f), .1f, .9f);
+            if (lampMat.IsKeywordEnabled("_EMISSION") == false)
+            {
+                lampMat.EnableKeyword("_EMISSION");
+                lampMat.SetColor("_EmissionColor", new Color(2.2f,1.8f,1.2f));
+            }
         }
 
         private GameObject Cube(string name, Vector3 pos, Vector3 scale, Material mat, Transform parent = null)
@@ -95,17 +95,15 @@ namespace Hafen.Runtime
                     if ((i+j)%2==0)
                     {
                         var block = Cube("City_Block", new Vector3(i*34f+17f,1.8f,j*34f+17f),
-                            new Vector3(13f,Random.Range(3f,13f),13f), buildingMat);
+                            new Vector3(13f,Random.Range(3f,13f),13f), MakeMat(new Color(.25f,.28f,.31f),.1f,.3f));
                         block.transform.position = new Vector3(block.transform.position.x, block.transform.localScale.y/2f-.2f, block.transform.position.z);
                     }
                 }
             }
-            var markingMat = MakeMat(new Color(.82f,.79f,.65f),0,.2f);
-            for (int i=-4;i<=4;i++)
-            {
-                Cube("Road_Centerline_NS_"+i,new Vector3(i*34f,-.035f,0),new Vector3(.12f,.025f,360f),markingMat);
-                Cube("Road_Centerline_EW_"+i,new Vector3(0,-.03f,i*34f),new Vector3(360f,.025f,.12f),markingMat);
-            }
+            for(int z=-170;z<=170;z+=10)
+                Cube("Road_Marking",new Vector3(0,-.035f,z),new Vector3(.16f,.025f,4f),MakeMat(new Color(.82f,.79f,.65f),0,.2f));
+            for(int x=-170;x<=170;x+=10)
+                Cube("Road_Marking",new Vector3(x,-.03f,0),new Vector3(4f,.025f,.16f),MakeMat(new Color(.82f,.79f,.65f),0,.2f));
         }
 
         private void CreateLighting()
@@ -132,21 +130,16 @@ namespace Hafen.Runtime
             var rear = Cube("Rear_Deck",Vector3.zero,new Vector3(1.78f,.17f,.8f),MakeMat(carColors[index],.75f,.85f),root.transform);
             rear.transform.localPosition = new Vector3(0,.98f,-1.55f);
             var wc = new List<WheelCollider>();
-            var wheelMeshes = new List<Transform>();
             Vector3[] wheelPos = { new Vector3(-.98f,.38f,1.35f),new Vector3(.98f,.38f,1.35f),new Vector3(-.98f,.38f,-1.35f),new Vector3(.98f,.38f,-1.35f) };
             for(int w=0;w<4;w++)
             {
                 var wheel = new GameObject("WheelCollider_"+w); wheel.transform.SetParent(root.transform,false); wheel.transform.localPosition=wheelPos[w];
                 var col=wheel.AddComponent<WheelCollider>(); col.radius=.36f; col.suspensionDistance=.18f; col.mass=22f; col.wheelDampingRate=1.1f;
                 col.forceAppPointDistance=.12f; col.motorTorque=0;
-                JointSpring spring=col.suspensionSpring; spring.spring=35000f; spring.damper=4500f; spring.targetPosition=.5f; col.suspensionSpring=spring;
-                WheelFrictionCurve forward=col.forwardFriction; forward.stiffness=1.35f; col.forwardFriction=forward;
-                WheelFrictionCurve sideways=col.sidewaysFriction; sideways.stiffness=1.6f; col.sidewaysFriction=sideways;
                 var visual=GameObject.CreatePrimitive(PrimitiveType.Cylinder); visual.name="WheelMesh_"+w; visual.transform.SetParent(root.transform,false);
                 visual.transform.localPosition=wheelPos[w]; visual.transform.localRotation=Quaternion.Euler(0,0,90);
                 visual.transform.localScale=new Vector3(.72f,.16f,.72f); visual.GetComponent<Renderer>().sharedMaterial=tireMat;
                 Object.Destroy(visual.GetComponent<Collider>());
-                wheelMeshes.Add(visual.transform);
                 col.ConfigureVehicleSubsteps(5,12,15);
                 wc.Add(col);
             }
@@ -157,7 +150,7 @@ namespace Hafen.Runtime
             var rb=root.AddComponent<Rigidbody>(); rb.mass=1450f; rb.drag=.025f; rb.angularDrag=.55f;
             rb.centerOfMass=new Vector3(0,-.32f,0);
             var controller=root.AddComponent<VehicleController>();
-            controller.Setup(wc.ToArray(),wheelMeshes.ToArray(),isPlayer);
+            controller.Setup(wc.ToArray(),isPlayer);
             return controller;
         }
 
@@ -199,8 +192,6 @@ namespace Hafen.Runtime
             MakeControl("GAS",new Vector2(1,0),new Vector2(-75,90),new Vector2(100,72),DriveInput.Gas);
             MakeButton("LIGHTS",new Vector2(1,1),new Vector2(-90,-65),new Vector2(130,48),ToggleLights);
             MakeButton("GARAGE",new Vector2(1,1),new Vector2(-90,-120),new Vector2(130,48),ToggleGarage);
-            MakeButton("CAR_PREV",new Vector2(.5f,0),new Vector2(-95,38),new Vector2(170,48),()=>{if(garageOpen)SelectCar(-1);});
-            MakeButton("CAR_NEXT",new Vector2(.5f,0),new Vector2(95,38),new Vector2(170,48),()=>{if(garageOpen)SelectCar(1);});
             garageLabel=MakeText("Garage_Label",new Vector2(.5f,.55f),Vector2.zero,new Vector2(500,120),24,TextAnchor.MiddleCenter);
             garageLabel.gameObject.SetActive(false);
         }
@@ -209,7 +200,7 @@ namespace Hafen.Runtime
         {
             var go=new GameObject(name);go.transform.SetParent(canvas.transform,false);
             var rt=go.AddComponent<RectTransform>();rt.anchorMin=anchor;rt.anchorMax=anchor;rt.anchoredPosition=offset;rt.sizeDelta=size;
-            var t=go.AddComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");t.fontSize=font;t.alignment=align;t.color=Color.white;
+            var t=go.AddComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.fontSize=font;t.alignment=align;t.color=Color.white;
             t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Overflow;
             var shadow=go.AddComponent<Shadow>();shadow.effectColor=Color.black;shadow.effectDistance=new Vector2(2,-2);
             return t;
@@ -254,11 +245,7 @@ namespace Hafen.Runtime
         private void SelectCar(int direction)
         {
             selectedCar=(selectedCar+direction+cars.Count)%cars.Count;
-            Player.SetPlayerControlled(false);
-            Player.gameObject.SetActive(false);
-            Player=cars[selectedCar];
-            Player.gameObject.SetActive(true);
-            Player.SetPlayerControlled(true);
+            Player.gameObject.SetActive(false);Player=cars[selectedCar];Player.gameObject.SetActive(true);
             Player.transform.position=new Vector3(0,1,0);Player.transform.rotation=Quaternion.identity;
             var camera=Object.FindObjectOfType<ChaseCamera>();if(camera!=null)camera.target=Player.transform;
             garageLabel.text="GARAGE  |  "+carNames[selectedCar]+"\nUse left/right arrows to browse";
@@ -283,7 +270,8 @@ namespace Hafen.Runtime
     public sealed class VehicleLampRegistry:MonoBehaviour
     {
         private readonly List<Light> lights=new List<Light>();
-        public void Register(Light l,Material m,bool rear){lights.Add(l);}
+        private readonly List<Material> materials=new List<Material>();
+        public void Register(Light l,Material m,bool rear){lights.Add(l);materials.Add(m);}
         public void SetOn(bool on)
         {
             for(int i=0;i<lights.Count;i++){lights[i].enabled=on;lights[i].intensity=on?lights[i].range>5?2.2f:1.2f:0f;}
@@ -293,26 +281,13 @@ namespace Hafen.Runtime
     public sealed class VehicleController:MonoBehaviour
     {
         private WheelCollider[] wheels;
-        private Transform[] wheelMeshes;
         private Rigidbody body;
         private bool player,driveEnabled=true,lightsOn;
         private float steering;
         private VehicleLampRegistry lamps;
         public float SpeedKmh=>body==null?0:body.velocity.magnitude*3.6f;
         public string GearLabel=>SpeedKmh<1?"N":SpeedKmh<8?"1":"D";
-        public void Setup(WheelCollider[] w,Transform[] meshes,bool isPlayer){wheels=w;wheelMeshes=meshes;player=isPlayer;body=GetComponent<Rigidbody>();lamps=GetComponent<VehicleLampRegistry>();}
-        public void SetPlayerControlled(bool value){player=value;}
-        private void LateUpdate()
-        {
-            if(wheels==null||wheelMeshes==null)return;
-            for(int i=0;i<wheels.Length&&i<wheelMeshes.Length;i++)
-            {
-                Vector3 position;Quaternion rotation;
-                wheels[i].GetWorldPose(out position,out rotation);
-                wheelMeshes[i].position=position;
-                wheelMeshes[i].rotation=rotation*Quaternion.Euler(0,0,90);
-            }
-        }
+        public void Setup(WheelCollider[] w,bool isPlayer){wheels=w;player=isPlayer;body=GetComponent<Rigidbody>();lamps=GetComponent<VehicleLampRegistry>();}
         public void SetDriveEnabled(bool enabled){driveEnabled=enabled;}
         public void ToggleLights(){lightsOn=!lightsOn;if(lamps!=null)lamps.SetOn(lightsOn);}
         private void FixedUpdate()
@@ -330,6 +305,7 @@ namespace Hafen.Runtime
                 if(Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow))steer=1;
             }
             steering=Mathf.Lerp(steering,steer,Time.fixedDeltaTime*5f);
+            float speedFactor=Mathf.Clamp01(1f-body.velocity.magnitude/65f);
             for(int i=0;i<wheels.Length;i++)
             {
                 wheels[i].steerAngle=i<2?steering*30f:0;
