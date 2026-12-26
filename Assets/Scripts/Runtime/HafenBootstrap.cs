@@ -196,6 +196,7 @@ namespace Hafen.Runtime
             MakeControl("◀",new Vector2(0,0),new Vector2(90,90),new Vector2(70,70),DriveInput.Left);
             MakeControl("▶",new Vector2(0,0),new Vector2(180,90),new Vector2(70,70),DriveInput.Right);
             MakeControl("BRAKE",new Vector2(1,0),new Vector2(-190,90),new Vector2(120,72),DriveInput.Brake);
+            MakeControl("REV",new Vector2(1,0),new Vector2(-75,170),new Vector2(100,58),DriveInput.Reverse);
             MakeControl("GAS",new Vector2(1,0),new Vector2(-75,90),new Vector2(100,72),DriveInput.Gas);
             MakeButton("LIGHTS",new Vector2(1,1),new Vector2(-90,-65),new Vector2(130,48),ToggleLights);
             MakeButton("GARAGE",new Vector2(1,1),new Vector2(-90,-120),new Vector2(130,48),ToggleGarage);
@@ -265,7 +266,7 @@ namespace Hafen.Runtime
         }
     }
 
-    public enum DriveInput { Left, Right, Gas, Brake }
+    public enum DriveInput { Left, Right, Gas, Brake, Reverse }
     public static class DriveState
     {
         public static readonly HashSet<DriveInput> Held=new HashSet<DriveInput>();
@@ -282,11 +283,35 @@ namespace Hafen.Runtime
 
     public sealed class VehicleLampRegistry:MonoBehaviour
     {
-        private readonly List<Light> lights=new List<Light>();
-        public void Register(Light l,Material m,bool rear){lights.Add(l);}
+        private readonly List<Light> frontLights=new List<Light>();
+        private readonly List<Light> rearLights=new List<Light>();
+        private bool headlightsOn;
+
+        public void Register(Light light,Material material,bool rear)
+        {
+            if(rear) rearLights.Add(light);
+            else frontLights.Add(light);
+        }
+
         public void SetOn(bool on)
         {
-            for(int i=0;i<lights.Count;i++){lights[i].enabled=on;lights[i].intensity=on?lights[i].range>5?2.2f:1.2f:0f;}
+            headlightsOn=on;
+            for(int i=0;i<frontLights.Count;i++)
+            {
+                frontLights[i].enabled=on;
+                frontLights[i].intensity=on?2.2f:0f;
+            }
+            SetBrake(false);
+        }
+
+        public void SetBrake(bool braking)
+        {
+            for(int i=0;i<rearLights.Count;i++)
+            {
+                bool active=braking||headlightsOn;
+                rearLights[i].enabled=active;
+                rearLights[i].intensity=braking?2.4f:(headlightsOn?.45f:0f);
+            }
         }
     }
 
@@ -299,7 +324,7 @@ namespace Hafen.Runtime
         private float steering;
         private VehicleLampRegistry lamps;
         public float SpeedKmh=>body==null?0:body.velocity.magnitude*3.6f;
-        public string GearLabel=>SpeedKmh<1?"N":SpeedKmh<8?"1":"D";
+        public string GearLabel=>DriveState.Held.Contains(DriveInput.Reverse)?"R":SpeedKmh<1?"N":SpeedKmh<8?"1":"D";
         public void Setup(WheelCollider[] w,Transform[] meshes,bool isPlayer){wheels=w;wheelMeshes=meshes;player=isPlayer;body=GetComponent<Rigidbody>();lamps=GetComponent<VehicleLampRegistry>();}
         public void SetPlayerControlled(bool value){player=value;}
         private void LateUpdate()
@@ -324,16 +349,18 @@ namespace Hafen.Runtime
                 steer=(DriveState.Held.Contains(DriveInput.Left)?-1:0)+(DriveState.Held.Contains(DriveInput.Right)?1:0);
                 throttle=DriveState.Held.Contains(DriveInput.Gas)?1:0;
                 brake=DriveState.Held.Contains(DriveInput.Brake)?1:0;
+                if(DriveState.Held.Contains(DriveInput.Reverse)) throttle=1;
                 if(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow))throttle=1;
                 if(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow))brake=1;
                 if(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow))steer=-1;
                 if(Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow))steer=1;
             }
+            if(lamps!=null) lamps.SetBrake(brake>0.01f);
             steering=Mathf.Lerp(steering,steer,Time.fixedDeltaTime*5f);
             for(int i=0;i<wheels.Length;i++)
             {
                 wheels[i].steerAngle=i<2?steering*30f:0;
-                wheels[i].motorTorque=i>=2?throttle*480f:0;
+                wheels[i].motorTorque=i>=2?throttle*(DriveState.Held.Contains(DriveInput.Reverse)?-300f:480f):0;
                 wheels[i].brakeTorque=brake*2600f+(driveEnabled?0:1800f);
             }
             if(body.velocity.magnitude>1f)
