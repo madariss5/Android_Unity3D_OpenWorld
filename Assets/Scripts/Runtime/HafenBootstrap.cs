@@ -28,8 +28,8 @@ namespace Hafen.Runtime
         private Canvas canvas;
         private Material roadMat, groundMat, buildingMat, glassMat, tireMat;
 
-        private readonly string[] carNames = { "Sport Sedan", "Street Coupe", "Executive Wagon" };
-        private readonly Color[] carColors = { new Color(.08f,.28f,.72f), new Color(.72f,.08f,.055f), new Color(.72f,.72f,.68f) };
+        private readonly string[] carNames = { "BMW M3 E46" };
+        private readonly Color[] carColors = { new Color(.12f,.15f,.19f) };
 
         private void Awake()
         {
@@ -257,8 +257,7 @@ namespace Hafen.Runtime
             MakeButton("GEAR_DOWN",new Vector2(.5f,1),new Vector2(-82,-120),new Vector2(125,48),()=>{if(Player!=null)Player.ShiftGear(-1);});
             MakeButton("GEAR_UP",new Vector2(.5f,1),new Vector2(82,-120),new Vector2(125,48),()=>{if(Player!=null)Player.ShiftGear(1);});
             MakeButton("GARAGE",new Vector2(1,1),new Vector2(-90,-120),new Vector2(130,48),ToggleGarage);
-            MakeButton("CAR_PREV",new Vector2(.5f,0),new Vector2(-95,38),new Vector2(170,48),()=>{if(garageOpen)SelectCar(-1);});
-            MakeButton("CAR_NEXT",new Vector2(.5f,0),new Vector2(95,38),new Vector2(170,48),()=>{if(garageOpen)SelectCar(1);});
+            // Vehicle selection is intentionally disabled: the E46 is the only supported car for this phase.
             garageLabel=MakeText("Garage_Label",new Vector2(.5f,.55f),Vector2.zero,new Vector2(500,120),24,TextAnchor.MiddleCenter);
             garageLabel.gameObject.SetActive(false);
         }
@@ -293,7 +292,7 @@ namespace Hafen.Runtime
         private void ToggleGarage()
         {
             garageOpen=!garageOpen;garageLabel.gameObject.SetActive(garageOpen);
-            garageLabel.text=garageOpen?"GARAGE  |  "+carNames[selectedCar]+"\nTap GARAGE again to close": "";
+            garageLabel.text=garageOpen?"GARAGE  |  "+carNames[selectedCar]+"\nBMW M3 E46 — one-car setup": "";
             if(garageOpen)Player.SetDriveEnabled(false);else Player.SetDriveEnabled(true);
         }
 
@@ -322,7 +321,7 @@ namespace Hafen.Runtime
             Player.SetPlayerControlled(true);
             Player.transform.position=new Vector3(0,1,0);Player.transform.rotation=Quaternion.identity;
             var camera=Object.FindObjectOfType<ChaseCamera>();if(camera!=null)camera.target=Player.transform;
-            garageLabel.text="GARAGE  |  "+carNames[selectedCar]+"\nUse left/right arrows to browse";
+            garageLabel.text="GARAGE  |  "+carNames[selectedCar];
         }
     }
 
