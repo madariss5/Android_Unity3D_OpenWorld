@@ -164,7 +164,8 @@ namespace Hafen.Runtime
             light.color=rear?new Color(1f,.025f,.01f):new Color(.78f,.86f,1f);
             light.intensity=rear?0f:0f; light.range=rear?2.5f:32f; light.spotAngle=52f;
             light.enabled=false;
-            var toggle=parent.gameObject.AddComponent<VehicleLampRegistry>();
+            var toggle=parent.gameObject.GetComponent<VehicleLampRegistry>();
+            if(toggle==null) toggle=parent.gameObject.AddComponent<VehicleLampRegistry>();
             toggle.Register(light,mat,rear);
         }
 
