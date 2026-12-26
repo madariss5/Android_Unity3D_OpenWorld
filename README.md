@@ -11,7 +11,7 @@ Open the repository folder in Unity Hub. On first editor load, the editor setup 
 
 ## First playable prototype
 - Runtime-generated road grid and placeholder city blocks
-- Three placeholder vehicle configurations; one active player car at a time
+- One-car setup reserved for the BMW M3 E46; no other selectable models
 - Rigidbody + four WheelCollider base with suspension and friction setup
 - Wheel meshes synchronized to WheelCollider poses
 - Smooth chase camera
@@ -26,7 +26,7 @@ Open the repository folder in Unity Hub. On first editor load, the editor setup 
 - Android-scaled overlay UI
 
 ## Vehicle model assets
-Two optimized GLB vehicle models (BMW M3 E46 and E30) were prepared separately for Android and structurally validated. They are **not yet committed or connected to the runtime garage** because the available GitHub connection can create text files but cannot upload these binary model files. The import staging folder is `Assets/Models/`; its README documents the required glTFast import, scale/orientation checks, wheel setup and prefab integration. The optimized ZIP is attached in the ChatGPT conversation.
+The optimized BMW M3 E46 GLB is available as a prepared asset package, but the GLB itself is **not present in this repository branch yet** and therefore is not rendered by the runtime. The garage and vehicle roster are restricted to one E46 slot while the real mesh import and prefab setup are pending. The available GitHub connection can update source files but cannot upload the binary model directly. See `Assets/Models/README.md` for the import checklist.
 
 Before publishing or redistributing the supplied models, verify their original licenses. A successful GLB structure check is not a Unity import or device test.
 
