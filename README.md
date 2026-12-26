@@ -18,6 +18,8 @@ Open the repository folder in Unity Hub. On first editor load, the editor setup 
 - Touch controls for steering, throttle, brake and reverse
 - Automatic five-step transmission and manual five-gear shifting
 - Speed-sensitive steering and reverse engagement interlock
+- Nine AI traffic vehicles following a four-way urban loop
+- Basic traffic obstacle detection, speed control and corner slowdown
 - Keyboard controls for editor testing
 - Headlamp and rear lamp toggle prototype
 - Garage car selection buttons

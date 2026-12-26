@@ -49,6 +49,7 @@ namespace Hafen.Runtime
             Player = cars[0];
             Player.transform.position = new Vector3(0, 1f, 0);
             Player.gameObject.name = "PLAYER_VEHICLE";
+            CreateTraffic();
             CreateCamera();
             CreateUI();
         }
@@ -163,6 +164,35 @@ namespace Hafen.Runtime
             var controller=root.AddComponent<VehicleController>();
             controller.Setup(wc.ToArray(),wheelMeshes.ToArray(),isPlayer);
             return controller;
+        }
+
+        private void CreateTraffic()
+        {
+            Vector3[] route =
+            {
+                new Vector3(2.2f,.15f,2.2f),
+                new Vector3(2.2f,.15f,65.8f),
+                new Vector3(65.8f,.15f,65.8f),
+                new Vector3(65.8f,.15f,2.2f)
+            };
+            Vector3[] spawn =
+            {
+                new Vector3(2.2f,1f,12f), new Vector3(2.2f,1f,34f),
+                new Vector3(2.2f,1f,55f), new Vector3(22f,1f,65.8f),
+                new Vector3(50f,1f,65.8f), new Vector3(65.8f,1f,48f),
+                new Vector3(65.8f,1f,20f), new Vector3(44f,1f,2.2f),
+                new Vector3(20f,1f,2.2f)
+            };
+            float[] headings = { 0f,0f,0f,90f,90f,180f,180f,270f,270f };
+            int[] targets = { 1,1,1,2,2,3,3,0,0 };
+            for(int i=0;i<spawn.Length;i++)
+            {
+                VehicleController vehicle=CreateCar(i%carNames.Length,spawn[i],false);
+                vehicle.transform.rotation=Quaternion.Euler(0f,headings[i],0f);
+                vehicle.gameObject.name="TRAFFIC_VEHICLE_"+(i+1);
+                var ai=vehicle.gameObject.AddComponent<TrafficVehicleAI>();
+                ai.Setup(vehicle.GetComponentsInChildren<WheelCollider>(),route,targets[i]);
+            }
         }
 
         private void AddLamp(Transform parent, Vector3 local, bool rear)
@@ -474,6 +504,71 @@ namespace Hafen.Runtime
             {
                 Vector3 local=transform.InverseTransformDirection(body.velocity);
                 body.AddForce(transform.right*(-local.x*Mathf.Lerp(2.8f,5f,Mathf.Clamp01(body.velocity.magnitude/25f))),ForceMode.Acceleration);
+            }
+        }
+    }
+
+    public sealed class TrafficVehicleAI:MonoBehaviour
+    {
+        private WheelCollider[] wheels;
+        private Vector3[] route;
+        private Rigidbody body;
+        private int targetIndex;
+        private const float CruiseSpeed=9.5f;
+        private const float MaxSteer=28f;
+
+        public void Setup(WheelCollider[] vehicleWheels,Vector3[] waypoints,int firstTarget)
+        {
+            wheels=vehicleWheels;
+            route=waypoints;
+            targetIndex=firstTarget;
+            body=GetComponent<Rigidbody>();
+        }
+
+        private void FixedUpdate()
+        {
+            if(wheels==null||wheels.Length<4||route==null||route.Length<2||body==null)return;
+            Vector3 target=route[targetIndex];
+            Vector3 toTarget=target-transform.position;
+            toTarget.y=0f;
+            if(toTarget.magnitude<7f)
+            {
+                targetIndex=(targetIndex+1)%route.Length;
+                target=route[targetIndex];
+                toTarget=target-transform.position;
+                toTarget.y=0f;
+            }
+            if(toTarget.sqrMagnitude<.01f)return;
+            float angle=Vector3.SignedAngle(transform.forward,toTarget.normalized,Vector3.up);
+            float steer=Mathf.Clamp(angle/42f,-1f,1f);
+            float speed=body.velocity.magnitude;
+            float targetSpeed=Mathf.Abs(angle)>58f?5.0f:CruiseSpeed;
+
+            bool blocked=false;
+            RaycastHit[] hits=Physics.RaycastAll(transform.position+Vector3.up*.65f,transform.forward,7.5f);
+            for(int i=0;i<hits.Length;i++)
+            {
+                if(hits[i].collider==null||hits[i].transform.root==transform)continue;
+                if(hits[i].transform.root.GetComponent<TrafficVehicleAI>()!=null)
+                {
+                    blocked=true;
+                    break;
+                }
+            }
+            if(blocked)targetSpeed=1.0f;
+
+            float throttle=speed<targetSpeed-.6f?1f:0f;
+            float brake=speed>targetSpeed+1.2f?1f:0f;
+            for(int i=0;i<wheels.Length;i++)
+            {
+                wheels[i].steerAngle=i<2?steer*MaxSteer:0f;
+                wheels[i].motorTorque=i>=2?throttle*850f:0f;
+                wheels[i].brakeTorque=brake*2400f;
+            }
+            if(speed>12f)
+            {
+                Vector3 local=transform.InverseTransformDirection(body.velocity);
+                body.AddForce(transform.right*(-local.x*2.5f),ForceMode.Acceleration);
             }
         }
     }
