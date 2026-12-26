@@ -26,7 +26,7 @@ Open the repository folder in Unity Hub. On first editor load, the editor setup 
 - Android-scaled overlay UI
 
 ## Vehicle model assets
-The optimized BMW M3 E46 GLB is available as a prepared asset package, but the GLB itself is **not present in this repository branch yet** and therefore is not rendered by the runtime. The garage and vehicle roster are restricted to one E46 slot while the real mesh import and prefab setup are pending. The available GitHub connection can update source files but cannot upload the binary model directly. See `Assets/Models/README.md` for the import checklist.
+The BMW M3 E46 GLB is committed at `Assets/Models/bmw_m3_e46.glb`. The garage and vehicle roster are restricted to one E46 slot. The runtime still needs the GLB importer and prefab integration to replace the procedural placeholder body with the real model. See `Assets/Models/README.md` for the import checklist.
 
 Before publishing or redistributing the supplied models, verify their original licenses. A successful GLB structure check is not a Unity import or device test.
 
