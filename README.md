@@ -1,16 +1,31 @@
-# Android Unity3D OpenWorld
-Android Open World Simulator made using Unity 3D. Assets and Library not added due to storage constraints.
+# Hafenkurve — Unity Android foundation
 
-# Screenshots:
+This repository is being rebuilt as a clean Unity project. The old repository contained project settings and an APK, but not the original `Assets/` source tree. This branch therefore starts a new, inspectable project rather than pretending to restore missing source.
 
-![screenshot 37](https://user-images.githubusercontent.com/31995471/38771763-f6e4fa4a-3ff6-11e8-97fd-10798ddc8e28.png)
+## Editor
+- Unity 6.0 (6000.0.35f1)
+- Built-in Render Pipeline
+- Android target (configure Android Build Support, SDK, NDK and OpenJDK in Unity Hub)
 
-![screenshot 38](https://user-images.githubusercontent.com/31995471/38771765-fd42a1a8-3ff6-11e8-8f7f-14820c2a5a60.png)
+Open this repository folder in Unity Hub. On first editor load, the editor setup script creates `Assets/Scenes/Main.unity` and registers it in Build Settings. The runtime bootstrap then generates a basic driving test environment automatically.
 
-![screenshot_20180105-153035](https://user-images.githubusercontent.com/31995471/38771769-05ceb65e-3ff7-11e8-8fa3-846b9937b55e.png)
+## Current foundation
+- Runtime-generated test city and road grid
+- Three placeholder vehicle configurations
+- Rigidbody + four WheelCollider vehicle base
+- Chase camera
+- Touch controls for steering, throttle and brake
+- Keyboard controls for editor testing
+- Headlamp/tail-lamp toggle prototype
+- Basic garage vehicle selection scaffold
+- Android-oriented 60 FPS target and UI scaling
 
-![screenshot_20180105-153114](https://user-images.githubusercontent.com/31995471/38771779-2a4363fe-3ff7-11e8-9404-77061a0b1e71.png)
+## Android build
+1. Install Unity 6.0.35f1 with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
+2. Open **File → Build Profiles**, select Android and switch platform.
+3. Set Package Name under **Project Settings → Player → Android**.
+4. Use ARM64, IL2CPP, and an appropriate minimum API level for the target devices.
+5. Build the generated Main scene.
 
-![screenshot_20180105-153212](https://user-images.githubusercontent.com/31995471/38771780-3085e160-3ff7-11e8-817f-18d25ffb8799.png)
-
-![screenshot_20180105-153054](https://user-images.githubusercontent.com/31995471/38771791-512905c8-3ff7-11e8-9d24-57d8b4745e78.png)
+## Important scope
+This is a technical starting point, not a finished PMM2-scale game. The cars and city are procedural placeholders. Production vehicle meshes, licensed audio, detailed world art, traffic AI, save progression, networking, tuning UI and full lighting validation still need dedicated implementation and device testing.
