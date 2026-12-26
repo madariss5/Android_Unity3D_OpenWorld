@@ -1,19 +1,25 @@
-# BMW M3 E46 — model import staging
+# BMW M3 E46 — Unity vehicle asset
 
-The project is intentionally limited to one vehicle: the BMW M3 E46.
+The BMW M3 E46 model is present in this repository at:
 
-The optimized E46 model is available in the conversation attachment `Hafenkurve_vehicle_models_optimized.zip` as `BMW_M3_E46.glb`. Extract only that file into this folder.
+`Assets/Models/bmw_m3_e46.glb`
 
-## Unity import requirements
+The project is intentionally limited to this one car for the current development phase. Do not add the E30 or other selectable player cars.
 
-Unity does not import GLB natively. Install a compatible glTFast importer, then import `BMW_M3_E46.glb`. Do not rename the GLB to FBX; that does not convert it.
+## Import and runtime integration
 
-After import, inspect the model's forward axis, scale (target overall length roughly 4.5 m), ground clearance, wheel positions, and material assignments in the Scene view. The source GLB has 27 meshes but generic node names, so wheel pivots and lamp meshes must be identified visually; do not assume node names or attach lights to glass/body panels.
+The model is a GLB file. Unity needs a compatible glTF importer (for example glTFast) to turn it into Unity mesh/material assets. The runtime bootstrap currently contains a procedural placeholder vehicle generator; the next integration step is to import this GLB, create an E46 prefab, and replace the placeholder body/wheels with the actual model hierarchy.
 
-Create one E46 prefab only after inspection. Add a Rigidbody and four WheelColliders positioned at the actual wheel centers, then link the visible wheel transforms to the vehicle controller. Headlamps, tail/brake lamps, and indicator emitters must be attached to the corresponding real lamp meshes and tested separately.
+Before wiring the prefab, inspect the imported hierarchy in Unity:
+- Identify the real wheel transforms and their centers.
+- Preserve the original body proportions and material assignments.
+- Identify the actual headlamp, tail/brake lamp, and left/right indicator meshes.
+- Attach lights and emissive controls only to those corresponding lamp parts, never to windows or generic body surfaces.
+- Set model scale and forward orientation before placing the four WheelColliders.
+- Test garage view, road view, suspension travel, steering, braking, indicators, and headlights on Android.
 
-## Current repository status
+## Current status
 
-The runtime vehicle roster is restricted to one E46 slot, but the GLB binary is not yet committed in this branch and the generated placeholder body is still used at runtime. The asset was optimized and structurally validated outside Unity; it has not yet been imported, compiled, or tested on an Android device.
+The GLB source asset is committed in this repository. A successful structural GitHub Actions check does not prove that Unity has imported or compiled the model. Confirm import, prefab setup, Unity Editor compilation, and an Android device build separately.
 
-Verify the source asset license before publishing or redistributing it.
+Verify the source asset license before redistributing the model publicly.
