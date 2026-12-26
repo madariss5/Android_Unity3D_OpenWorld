@@ -42,12 +42,12 @@ namespace Hafen.Runtime
             CreateLighting();
             for (int i = 0; i < carNames.Length; i++)
             {
-                var car = CreateCar(i, new Vector3(i * 4f, 1f, -5f), i == 0);
+                var car = CreateCar(i, new Vector3(i * 4f, .02f, -5f), i == 0);
                 cars.Add(car);
                 if (i != 0) car.gameObject.SetActive(false);
             }
             Player = cars[0];
-            Player.transform.position = new Vector3(0, 1f, 0);
+            Player.transform.position = new Vector3(0, .02f, 0);
             Player.gameObject.name = "PLAYER_VEHICLE";
             CreateTraffic();
             CreateCamera();
@@ -124,42 +124,92 @@ namespace Hafen.Runtime
         {
             var root = new GameObject(carNames[index]);
             root.transform.position = pos;
-            var body = Cube("Body_Main", new Vector3(0,0,0), new Vector3(1.9f,.55f,4.2f), MakeMat(carColors[index],.72f,.82f), root.transform);
-            body.transform.localPosition = new Vector3(0,.68f,0);
-            var cabin = Cube("Cabin_Glass",new Vector3(0,0,0),new Vector3(1.55f,.68f,1.95f),glassMat,root.transform);
-            cabin.transform.localPosition = new Vector3(0,1.22f,-.22f);
-            var bonnet = Cube("Bonnet",Vector3.zero,new Vector3(1.78f,.18f,1.1f),MakeMat(carColors[index],.75f,.85f),root.transform);
-            bonnet.transform.localPosition = new Vector3(0,.98f,1.32f);
-            var rear = Cube("Rear_Deck",Vector3.zero,new Vector3(1.78f,.17f,.8f),MakeMat(carColors[index],.75f,.85f),root.transform);
-            rear.transform.localPosition = new Vector3(0,.98f,-1.55f);
+            bool realModel = false;
+            GameObject modelPrefab = Resources.Load<GameObject>("Vehicles/BMW_M3_E46");
+            if (modelPrefab != null)
+            {
+                var visual = Instantiate(modelPrefab, root.transform, false);
+                visual.name = "BMW_E46_Visual";
+                visual.transform.localPosition = new Vector3(0f, -.02f, 0f);
+                visual.transform.localRotation = Quaternion.Euler(-90f, 180f, 0f);
+                visual.transform.localScale = Vector3.one;
+                realModel = true;
+            }
+            else
+            {
+                Debug.LogError("BMW M3 E46 prefab fehlt. glTFast-Import prüfen: Assets/Resources/Vehicles/BMW_M3_E46.prefab");
+                var body = Cube("Body_Main_Fallback", Vector3.zero, new Vector3(1.9f,.55f,4.2f), MakeMat(carColors[index],.72f,.82f), root.transform);
+                body.transform.localPosition = new Vector3(0,.68f,0);
+                var cabin = Cube("Cabin_Fallback",Vector3.zero,new Vector3(1.55f,.68f,1.95f),glassMat,root.transform);
+                cabin.transform.localPosition = new Vector3(0,1.22f,-.22f);
+                var bonnet = Cube("Bonnet_Fallback",Vector3.zero,new Vector3(1.78f,.18f,1.1f),MakeMat(carColors[index],.75f,.85f),root.transform);
+                bonnet.transform.localPosition = new Vector3(0,.98f,1.32f);
+                var rear = Cube("Rear_Deck_Fallback",Vector3.zero,new Vector3(1.78f,.17f,.8f),MakeMat(carColors[index],.75f,.85f),root.transform);
+                rear.transform.localPosition = new Vector3(0,.98f,-1.55f);
+            }
+
             var wc = new List<WheelCollider>();
             var wheelMeshes = new List<Transform>();
-            Vector3[] wheelPos = { new Vector3(-.98f,.38f,1.35f),new Vector3(.98f,.38f,1.35f),new Vector3(-.98f,.38f,-1.35f),new Vector3(.98f,.38f,-1.35f) };
+            Vector3[] wheelPos =
+            {
+                new Vector3(-.79f,.36f,1.36f), new Vector3(.79f,.36f,1.36f),
+                new Vector3(-.79f,.36f,-1.36f), new Vector3(.79f,.36f,-1.36f)
+            };
             for(int w=0;w<4;w++)
             {
-                var wheel = new GameObject("WheelCollider_"+w); wheel.transform.SetParent(root.transform,false); wheel.transform.localPosition=wheelPos[w];
-                var col=wheel.AddComponent<WheelCollider>(); col.radius=.36f; col.suspensionDistance=.18f; col.mass=22f; col.wheelDampingRate=1.1f;
-                col.forceAppPointDistance=.12f; col.motorTorque=0;
-                JointSpring spring=col.suspensionSpring; spring.spring=35000f; spring.damper=4500f; spring.targetPosition=.5f; col.suspensionSpring=spring;
-                WheelFrictionCurve forward=col.forwardFriction; forward.stiffness=1.35f; col.forwardFriction=forward;
-                WheelFrictionCurve sideways=col.sidewaysFriction; sideways.stiffness=1.6f; col.sidewaysFriction=sideways;
-                var visual=GameObject.CreatePrimitive(PrimitiveType.Cylinder); visual.name="WheelMesh_"+w; visual.transform.SetParent(root.transform,false);
-                visual.transform.localPosition=wheelPos[w]; visual.transform.localRotation=Quaternion.Euler(0,0,90);
-                visual.transform.localScale=new Vector3(.72f,.16f,.72f); visual.GetComponent<Renderer>().sharedMaterial=tireMat;
-                Object.Destroy(visual.GetComponent<Collider>());
-                wheelMeshes.Add(visual.transform);
+                var wheel = new GameObject("WheelCollider_"+w);
+                wheel.transform.SetParent(root.transform,false);
+                wheel.transform.localPosition=wheelPos[w];
+                var col=wheel.AddComponent<WheelCollider>();
+                col.radius=.34f;
+                col.suspensionDistance=.18f;
+                col.mass=22f;
+                col.wheelDampingRate=1.1f;
+                col.forceAppPointDistance=.12f;
+                JointSpring spring=col.suspensionSpring;
+                spring.spring=35000f; spring.damper=4500f; spring.targetPosition=.5f;
+                col.suspensionSpring=spring;
+                WheelFrictionCurve forward=col.forwardFriction;
+                forward.stiffness=1.35f; col.forwardFriction=forward;
+                WheelFrictionCurve sideways=col.sidewaysFriction;
+                sideways.stiffness=1.6f; col.sidewaysFriction=sideways;
                 col.ConfigureVehicleSubsteps(5,12,15);
                 wc.Add(col);
+
+                if (!realModel)
+                {
+                    var visual=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    visual.name="WheelMesh_Fallback_"+w;
+                    visual.transform.SetParent(root.transform,false);
+                    visual.transform.localPosition=wheelPos[w];
+                    visual.transform.localRotation=Quaternion.Euler(0,0,90);
+                    visual.transform.localScale=new Vector3(.68f,.14f,.68f);
+                    visual.GetComponent<Renderer>().sharedMaterial=tireMat;
+                    Object.Destroy(visual.GetComponent<Collider>());
+                    wheelMeshes.Add(visual.transform);
+                }
             }
-            AddLamp(root.transform,new Vector3(-.62f,.78f,2.105f),false);
-            AddLamp(root.transform,new Vector3(.62f,.78f,2.105f),false);
-            AddLamp(root.transform,new Vector3(-.62f,.78f,-2.105f),true);
-            AddLamp(root.transform,new Vector3(.62f,.78f,-2.105f),true);
-            AddIndicator(root.transform,new Vector3(-.78f,.79f,2.13f),true);
-            AddIndicator(root.transform,new Vector3(.78f,.79f,2.13f),false);
-            AddIndicator(root.transform,new Vector3(-.78f,.79f,-2.13f),true);
-            AddIndicator(root.transform,new Vector3(.78f,.79f,-2.13f),false);
-            var rb=root.AddComponent<Rigidbody>(); rb.mass=1450f; rb.drag=.025f; rb.angularDrag=.55f;
+
+            if (realModel)
+            {
+                var chassis = root.AddComponent<BoxCollider>();
+                chassis.center = new Vector3(0f,.66f,0f);
+                chassis.size = new Vector3(1.82f,.58f,4.28f);
+            }
+
+            AddLamp(root.transform,new Vector3(-.66f,.73f,2.19f),false);
+            AddLamp(root.transform,new Vector3(.66f,.73f,2.19f),false);
+            AddLamp(root.transform,new Vector3(-.66f,.73f,-2.19f),true);
+            AddLamp(root.transform,new Vector3(.66f,.73f,-2.19f),true);
+            AddIndicator(root.transform,new Vector3(-.84f,.72f,2.18f),true);
+            AddIndicator(root.transform,new Vector3(.84f,.72f,2.18f),false);
+            AddIndicator(root.transform,new Vector3(-.84f,.72f,-2.18f),true);
+            AddIndicator(root.transform,new Vector3(.84f,.72f,-2.18f),false);
+
+            var rb=root.AddComponent<Rigidbody>();
+            rb.mass=1450f;
+            rb.drag=.025f;
+            rb.angularDrag=.55f;
             rb.centerOfMass=new Vector3(0,-.32f,0);
             var controller=root.AddComponent<VehicleController>();
             controller.Setup(wc.ToArray(),wheelMeshes.ToArray(),isPlayer);
@@ -170,18 +220,18 @@ namespace Hafen.Runtime
         {
             Vector3[] route =
             {
-                new Vector3(2.2f,.15f,2.2f),
-                new Vector3(2.2f,.15f,65.8f),
-                new Vector3(65.8f,.15f,65.8f),
-                new Vector3(65.8f,.15f,2.2f)
+                new Vector3(2.2f,.02f,2.2f),
+                new Vector3(2.2f,.02f,65.8f),
+                new Vector3(65.8f,.02f,65.8f),
+                new Vector3(65.8f,.02f,2.2f)
             };
             Vector3[] spawn =
             {
-                new Vector3(2.2f,1f,12f), new Vector3(2.2f,1f,34f),
-                new Vector3(2.2f,1f,55f), new Vector3(22f,1f,65.8f),
-                new Vector3(50f,1f,65.8f), new Vector3(65.8f,1f,48f),
-                new Vector3(65.8f,1f,20f), new Vector3(44f,1f,2.2f),
-                new Vector3(20f,1f,2.2f)
+                new Vector3(2.2f,.02f,12f), new Vector3(2.2f,.02f,34f),
+                new Vector3(2.2f,.02f,55f), new Vector3(22f,.02f,65.8f),
+                new Vector3(50f,.02f,65.8f), new Vector3(65.8f,.02f,48f),
+                new Vector3(65.8f,.02f,20f), new Vector3(44f,.02f,2.2f),
+                new Vector3(20f,.02f,2.2f)
             };
             float[] headings = { 0f,0f,0f,90f,90f,180f,180f,270f,270f };
             int[] targets = { 1,1,1,2,2,3,3,0,0 };
@@ -197,17 +247,20 @@ namespace Hafen.Runtime
 
         private void AddLamp(Transform parent, Vector3 local, bool rear)
         {
-            var go=GameObject.CreatePrimitive(PrimitiveType.Cube); go.name=rear?"Tail_Lamp":"Headlamp";
-            go.transform.SetParent(parent,false); go.transform.localPosition=local; go.transform.localScale=new Vector3(.36f,.13f,.045f);
-            var mat=MakeMat(rear?new Color(.5f,.015f,.01f):new Color(.85f,.85f,.72f),.1f,.8f);
-            go.GetComponent<Renderer>().sharedMaterial=mat; Object.Destroy(go.GetComponent<Collider>());
-            var light=go.AddComponent<Light>(); light.type=rear?LightType.Point:LightType.Spot;
+            var go = new GameObject(rear ? "Rear_Light_Source" : "Front_Headlight_Source");
+            go.transform.SetParent(parent,false);
+            go.transform.localPosition=local;
+            if (rear) go.transform.localRotation=Quaternion.Euler(0f,180f,0f);
+            var light=go.AddComponent<Light>();
+            light.type=rear?LightType.Point:LightType.Spot;
             light.color=rear?new Color(1f,.025f,.01f):new Color(.78f,.86f,1f);
-            light.intensity=rear?0f:0f; light.range=rear?2.5f:32f; light.spotAngle=52f;
+            light.intensity=0f;
+            light.range=rear?2.8f:34f;
+            light.spotAngle=54f;
             light.enabled=false;
-            var toggle=parent.gameObject.GetComponent<VehicleLampRegistry>();
-            if(toggle==null) toggle=parent.gameObject.AddComponent<VehicleLampRegistry>();
-            toggle.Register(light,mat,rear);
+            var registry=parent.GetComponent<VehicleLampRegistry>();
+            if(registry==null)registry=parent.gameObject.AddComponent<VehicleLampRegistry>();
+            registry.Register(light,null,rear);
         }
 
         private void AddIndicator(Transform parent,Vector3 local,bool left)
