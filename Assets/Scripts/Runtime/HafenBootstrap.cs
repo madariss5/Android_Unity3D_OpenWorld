@@ -152,8 +152,8 @@ namespace Hafen.Runtime
             var wheelMeshes = new List<Transform>();
             Vector3[] wheelPos =
             {
-                new Vector3(-.79f,.36f,1.36f), new Vector3(.79f,.36f,1.36f),
-                new Vector3(-.79f,.36f,-1.36f), new Vector3(.79f,.36f,-1.36f)
+                new Vector3(-.77f,.36f,1.65f), new Vector3(.77f,.36f,1.65f),
+                new Vector3(-.77f,.36f,-1.25f), new Vector3(.77f,.36f,-1.25f)
             };
             for(int w=0;w<4;w++)
             {
