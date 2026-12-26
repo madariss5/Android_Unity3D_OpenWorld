@@ -1,16 +1,19 @@
-# Vehicle model import staging
+# BMW M3 E46 — model import staging
 
-Place the two optimized user-supplied GLB files in this folder:
+The project is intentionally limited to one vehicle: the BMW M3 E46.
 
-- `BMW_M3_E46.glb`
-- `BMW_M3_E30.glb`
+The optimized E46 model is available in the conversation attachment `Hafenkurve_vehicle_models_optimized.zip` as `BMW_M3_E46.glb`. Extract only that file into this folder.
 
-The optimized files are packaged in the conversation attachment `Hafenkurve_vehicle_models_optimized.zip`.
+## Unity import requirements
 
-## Important
+Unity does not import GLB natively. Install a compatible glTFast importer, then import `BMW_M3_E46.glb`. Do not rename the GLB to FBX; that does not convert it.
 
-Unity's built-in model importer does not import GLB directly. Install a compatible glTFast package in Unity Package Manager before importing these files. Do not rename a GLB to FBX; that does not convert it.
+After import, inspect the model's forward axis, scale (target overall length roughly 4.5 m), ground clearance, wheel positions, and material assignments in the Scene view. The source GLB has 27 meshes but generic node names, so wheel pivots and lamp meshes must be identified visually; do not assume node names or attach lights to glass/body panels.
 
-After import, inspect each model's forward axis, scale (target overall length roughly 4.2–4.6 m), wheel pivots, and material assignments in the Scene view. Only then create a vehicle prefab and add a Rigidbody, four WheelColliders, wheel visual references, and the vehicle controller. The supplied models have different node structures; wheel positions must be checked per model rather than copied blindly.
+Create one E46 prefab only after inspection. Add a Rigidbody and four WheelColliders positioned at the actual wheel centers, then link the visible wheel transforms to the vehicle controller. Headlamps, tail/brake lamps, and indicator emitters must be attached to the corresponding real lamp meshes and tested separately.
 
-The GLB assets have been optimized and structurally validated outside Unity, but have not yet been imported or compiled in the Unity Editor. Verify the source licenses before publishing or redistributing the models.
+## Current repository status
+
+The runtime vehicle roster is restricted to one E46 slot, but the GLB binary is not yet committed in this branch and the generated placeholder body is still used at runtime. The asset was optimized and structurally validated outside Unity; it has not yet been imported, compiled, or tested on an Android device.
+
+Verify the source asset license before publishing or redistributing it.
